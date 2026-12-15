@@ -9,6 +9,11 @@ import SectionOption, {
 import userEvent from "@testing-library/user-event";
 
 describe("SectionOption", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    window.history.replaceState(null, "", "/");
+  });
+
   it("renders correctly and matches snapshot", () => {
     const { container } = render(
       <CoursesStoreProvider plan={basicPlan}>
@@ -64,5 +69,32 @@ describe("SectionOption", () => {
     await userEvent.click(firstCheckbox);
     expect(firstCheckbox.disabled).toBe(false);
     expect(secondCheckbox.disabled).toBe(true);
+  });
+
+  it("re-enables the other option after unchecking the only checked module", async () => {
+    const user = userEvent.setup();
+    const { getByRole } = render(
+      <CoursesStoreProvider plan={planWithMultipleSectionOptions}>
+        <SectionOption
+          option={planWithMultipleSectionOptions.sections[0].options[0]}
+          sectionTitle="Section title"
+          optionIndex={0}
+        />
+        <SectionOption
+          option={planWithMultipleSectionOptions.sections[0].options[1]}
+          sectionTitle="Section title"
+          optionIndex={1}
+        />
+      </CoursesStoreProvider>
+    );
+    const first = getByRole("checkbox", { name: "Module name" });
+    const second = getByRole("checkbox", { name: "Another module" });
+
+    await user.click(first);
+    expect(second).toBeDisabled();
+
+    await user.click(first);
+    expect(first).not.toBeChecked();
+    expect(second).toBeEnabled();
   });
 });
