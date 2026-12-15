@@ -47,7 +47,7 @@ describe("persistence", () => {
     const shared = convertPlanToStatus(planWithTwoSections);
     shared.Foundations[0][1] = { isCompleted: true };
     setUrl(
-      `?${new URLSearchParams({ [localStorageKey]: encodeForUrl(shared) })}`
+      `?${new URLSearchParams({ [localStorageKey]: encodeForUrl(shared) })}`,
     );
 
     const store = makeStore(planWithTwoSections);
@@ -60,34 +60,28 @@ describe("persistence", () => {
     expect(replaceState).toHaveBeenCalled();
     const fromUrl = JSON.parse(
       JSON.parse(
-        new URLSearchParams(window.location.search).get(localStorageKey)!
-      )
+        new URLSearchParams(window.location.search).get(localStorageKey)!,
+      ),
     );
     expect(fromUrl.state.sections.Electives[0][0].isCompleted).toBe(true);
     expect(fromUrl.state.sections.Foundations[0][1].isCompleted).toBe(true);
 
     const fromLocalStorage = JSON.parse(
-      JSON.parse(localStorage.getItem(localStorageKey)!)
+      JSON.parse(localStorage.getItem(localStorageKey)!),
     );
     expect(fromLocalStorage.state.sections).toEqual(fromUrl.state.sections);
   });
 
-  // Bug: persistentStorage.getItem reads only from the URL whenever ANY query string exists, so ?utm_source=... hides localStorage progress.
-  it.failing(
-    "still loads localStorage progress when the URL has an unrelated query string",
-    async () => {
-      const first = makeStore(planWithTwoSections);
-      first.getState().setModuleStatus("Electives", 1, 2, true);
+  it("still loads localStorage progress when the URL has an unrelated query string", async () => {
+    const first = makeStore(planWithTwoSections);
+    first.getState().setModuleStatus("Electives", 1, 2, true);
 
-      setUrl("?utm_source=linkedin");
-      const returning = makeStore(planWithTwoSections);
-      await returning.persist.rehydrate();
+    setUrl("?utm_source=linkedin");
+    const returning = makeStore(planWithTwoSections);
+    await returning.persist.rehydrate();
 
-      expect(returning.getState().getModuleStatus("Electives", 1, 2)).toBe(
-        true
-      );
-    }
-  );
+    expect(returning.getState().getModuleStatus("Electives", 1, 2)).toBe(true);
+  });
 
   it("falls back to defaults when the coursesStatus URL parameter is invalid JSON", async () => {
     // zustand's persist catches the JSON.parse error from getItem, so nothing throws.
@@ -97,32 +91,28 @@ describe("persistence", () => {
     await expect(store.persist.rehydrate()).resolves.toBeUndefined();
 
     expect(store.getState().sections).toEqual(
-      convertPlanToStatus(planWithTwoSections)
+      convertPlanToStatus(planWithTwoSections),
     );
 
     // The next change overwrites the broken parameter with valid data.
     store.getState().setModuleStatus("Electives", 0, 0, true);
     const fromUrl = JSON.parse(
       JSON.parse(
-        new URLSearchParams(window.location.search).get(localStorageKey)!
-      )
+        new URLSearchParams(window.location.search).get(localStorageKey)!,
+      ),
     );
     expect(fromUrl.state.sections.Electives[0][0].isCompleted).toBe(true);
   });
 
-  // Bug: persist's default shallow merge replaces `sections` with the saved (shorter) arrays, so a module added to the plan has no slot and can't be checked.
-  it.failing(
-    "lets a module added since progress was saved be checked",
-    async () => {
-      const old = makeStore(stalePlanV1);
-      old.getState().setModuleStatus("Projects", 0, 0, true);
+  it("lets a module added since progress was saved be checked", async () => {
+    const old = makeStore(stalePlanV1);
+    old.getState().setModuleStatus("Projects", 0, 0, true);
 
-      const current = makeStore(stalePlanV2);
-      await current.persist.rehydrate();
-      expect(current.getState().getModuleStatus("Projects", 0, 0)).toBe(true);
+    const current = makeStore(stalePlanV2);
+    await current.persist.rehydrate();
+    expect(current.getState().getModuleStatus("Projects", 0, 0)).toBe(true);
 
-      current.getState().setModuleStatus("Projects", 0, 2, true);
-      expect(current.getState().getModuleStatus("Projects", 0, 2)).toBe(true);
-    }
-  );
+    current.getState().setModuleStatus("Projects", 0, 2, true);
+    expect(current.getState().getModuleStatus("Projects", 0, 2)).toBe(true);
+  });
 });

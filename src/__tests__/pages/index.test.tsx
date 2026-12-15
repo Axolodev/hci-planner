@@ -23,7 +23,7 @@ const renderHome = () =>
   render(
     <CoursesStoreProvider>
       <Home />
-    </CoursesStoreProvider>
+    </CoursesStoreProvider>,
   );
 
 // Module names repeat across a section's options (e.g. "Current Research 1"),
@@ -45,7 +45,7 @@ describe("Home page", () => {
     renderHome();
     HCIPlan.sections.forEach((section) => {
       expect(
-        screen.getByRole("heading", { level: 2, name: section.title })
+        screen.getByRole("heading", { level: 2, name: section.title }),
       ).toBeInTheDocument();
     });
   });
@@ -62,7 +62,7 @@ describe("Home page", () => {
         const optionEl = getOption(section.title, optionIndex);
         option.modules.forEach((mod) => {
           expect(
-            within(optionEl).getByRole("checkbox", { name: mod.name })
+            within(optionEl).getByRole("checkbox", { name: mod.name }),
           ).not.toBeChecked();
         });
       });
@@ -76,7 +76,7 @@ describe("Home page", () => {
         const optionEl = getOption(section.title, 0);
         for (const mod of section.options[0].modules) {
           await user.click(
-            within(optionEl).getByRole("checkbox", { name: mod.name })
+            within(optionEl).getByRole("checkbox", { name: mod.name }),
           );
         }
       }
@@ -89,12 +89,11 @@ describe("Home page", () => {
       const indicators = screen.getAllByTestId(INDICATOR_TESTING_ID);
       expect(indicators).toHaveLength(HCIPlan.sections.length);
       indicators.forEach((indicator) =>
-        expect(indicator).toHaveClass("swap-active")
+        expect(indicator).toHaveClass("swap-active"),
       );
     });
 
-    // Bug: getIsPlanCompleted requires every option of every section, so the plan never completes (MainLayout also ignores the prop).
-    it.failing("tells MainLayout the plan is completed", async () => {
+    it("tells MainLayout the plan is completed", async () => {
       renderHome();
       expect(mainLayoutProps.at(-1)?.isPlanCompleted).toBe(false);
       await completeOnePerSection();

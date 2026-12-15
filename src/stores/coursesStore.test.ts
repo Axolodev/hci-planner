@@ -18,7 +18,7 @@ const completeOption = (
   store: ReturnType<typeof makeStore>,
   plan: Plan,
   sectionIndex: number,
-  optionIndex: number
+  optionIndex: number,
 ) => {
   const section = plan.sections[sectionIndex];
   section.options[optionIndex].modules.forEach((_, moduleIndex) => {
@@ -39,14 +39,18 @@ describe("convertPlanToStatus", () => {
       Foundations: [[{ isCompleted: false }, { isCompleted: false }]],
       Electives: [
         [{ isCompleted: false }, { isCompleted: false }],
-        [{ isCompleted: false }, { isCompleted: false }, { isCompleted: false }],
+        [
+          { isCompleted: false },
+          { isCompleted: false },
+          { isCompleted: false },
+        ],
       ],
     });
   });
 
   it("keeps section order", () => {
     expect(Object.keys(convertPlanToStatus(HCIPlan))).toEqual(
-      HCIPlan.sections.map((section) => section.title)
+      HCIPlan.sections.map((section) => section.title),
     );
   });
 });
@@ -98,13 +102,12 @@ describe("setModuleStatus / getModuleStatus", () => {
     expect(getModuleStatus("Electives", 0, 9)).toBe(false);
   });
 
-  // Bug: setModuleStatus calls state.sections[sectionName].map without a guard, so an unknown section throws "Cannot read properties of undefined".
-  it.failing("ignores an unknown section name without throwing", () => {
+  it("ignores an unknown section name without throwing", () => {
     const store = makeStore(planWithTwoSections);
     const before = store.getState().sections;
 
     expect(() =>
-      store.getState().setModuleStatus("Unknown", 0, 0, true)
+      store.getState().setModuleStatus("Unknown", 0, 0, true),
     ).not.toThrow();
     expect(store.getState().sections).toEqual(before);
   });
@@ -135,7 +138,7 @@ describe("getIsSectionStarted", () => {
         .getState()
         .setModuleStatus("Electives", optionIndex, moduleIndex, false);
       expect(store.getState().getIsSectionStarted("Electives")).toBe(false);
-    }
+    },
   );
 
   it("is false for an unknown section", () => {
@@ -149,7 +152,7 @@ describe("getIsNeighbourSectionOptionStarted", () => {
     const store = makeStore(planWithTwoSections);
     store.getState().setModuleStatus("Electives", 0, 0, true);
     expect(
-      store.getState().getIsNeighbourSectionOptionStarted("Electives", 0)
+      store.getState().getIsNeighbourSectionOptionStarted("Electives", 0),
     ).toBe(false);
   });
 
@@ -157,7 +160,7 @@ describe("getIsNeighbourSectionOptionStarted", () => {
     const store = makeStore(planWithTwoSections);
     store.getState().setModuleStatus("Electives", 0, 0, true);
     expect(
-      store.getState().getIsNeighbourSectionOptionStarted("Electives", 1)
+      store.getState().getIsNeighbourSectionOptionStarted("Electives", 1),
     ).toBe(true);
   });
 
@@ -165,14 +168,14 @@ describe("getIsNeighbourSectionOptionStarted", () => {
     const store = makeStore(planWithTwoSections);
     store.getState().setModuleStatus("Foundations", 0, 0, true);
     expect(
-      store.getState().getIsNeighbourSectionOptionStarted("Electives", 1)
+      store.getState().getIsNeighbourSectionOptionStarted("Electives", 1),
     ).toBe(false);
   });
 
   it("is false for an unknown section", () => {
     const store = makeStore(planWithTwoSections);
     expect(
-      store.getState().getIsNeighbourSectionOptionStarted("Unknown", 0)
+      store.getState().getIsNeighbourSectionOptionStarted("Unknown", 0),
     ).toBe(false);
   });
 });
@@ -184,7 +187,7 @@ describe("getIsSectionCompleted", () => {
       const store = makeStore(planWithTwoSections);
       completeOption(store, planWithTwoSections, 1, optionIndex);
       expect(store.getState().getIsSectionCompleted("Electives")).toBe(true);
-    }
+    },
   );
 
   it("is false when modules are done across two options but neither option is complete", () => {
@@ -215,28 +218,20 @@ describe("getIsPlanCompleted", () => {
     expect(store.getState().getIsPlanCompleted()).toBe(true);
   });
 
-  // Bug: getIsPlanCompleted requires EVERY option of every section to be complete, instead of one option per section.
-  it.failing(
-    "is true when one option per section is completed (section with two options)",
-    () => {
-      const store = makeStore(planWithTwoSections);
-      completeOption(store, planWithTwoSections, 0, 0);
-      completeOption(store, planWithTwoSections, 1, 1);
-      expect(store.getState().getIsPlanCompleted()).toBe(true);
-    }
-  );
+  it("is true when one option per section is completed (section with two options)", () => {
+    const store = makeStore(planWithTwoSections);
+    completeOption(store, planWithTwoSections, 0, 0);
+    completeOption(store, planWithTwoSections, 1, 1);
+    expect(store.getState().getIsPlanCompleted()).toBe(true);
+  });
 
-  // Bug: same as above; the real plan has several sections with two options, so it can never be completed through the UI.
-  it.failing(
-    "is true when one option per section of the real HCI plan is completed",
-    () => {
-      const store = makeStore(HCIPlan);
-      HCIPlan.sections.forEach((_, sectionIndex) =>
-        completeOption(store, HCIPlan, sectionIndex, 0)
-      );
-      expect(store.getState().getIsPlanCompleted()).toBe(true);
-    }
-  );
+  it("is true when one option per section of the real HCI plan is completed", () => {
+    const store = makeStore(HCIPlan);
+    HCIPlan.sections.forEach((_, sectionIndex) =>
+      completeOption(store, HCIPlan, sectionIndex, 0),
+    );
+    expect(store.getState().getIsPlanCompleted()).toBe(true);
+  });
 });
 
 describe("reset", () => {
@@ -248,7 +243,7 @@ describe("reset", () => {
     store.getState().reset();
 
     expect(store.getState().sections).toEqual(
-      convertPlanToStatus(planWithTwoSections)
+      convertPlanToStatus(planWithTwoSections),
     );
   });
 
@@ -256,8 +251,6 @@ describe("reset", () => {
     const store = makeStore(basicPlan);
     store.getState().setModuleStatus("Section title", 0, 0, true);
     store.getState().reset();
-    expect(store.getState().getModuleStatus("Section title", 0, 0)).toBe(
-      false
-    );
+    expect(store.getState().getModuleStatus("Section title", 0, 0)).toBe(false);
   });
 });

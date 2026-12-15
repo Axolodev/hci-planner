@@ -52,15 +52,13 @@ const getUrlSearch = () => {
 
 const persistentStorage: StateStorage = {
   getItem: (key): string => {
-    // Check URL first
-    if (getUrlSearch()) {
-      const searchParams = new URLSearchParams(getUrlSearch());
-      const storedValue = searchParams.get(key);
-      return JSON.parse(storedValue as string);
-    } else {
-      // Otherwise, we should load from localstorage or alternative storage
-      return JSON.parse(localStorage.getItem(key) as string);
+    // Check URL first, but only if it actually carries our parameter
+    const storedValue = new URLSearchParams(getUrlSearch()).get(key);
+    if (storedValue !== null) {
+      return JSON.parse(storedValue);
     }
+    // Otherwise, we should load from localstorage or alternative storage
+    return JSON.parse(localStorage.getItem(key) as string);
   },
   setItem: (key, newValue): void => {
     if (getUrlSearch()) {
@@ -84,9 +82,36 @@ export const defaultInitState: CoursesStateType = {
   sections: {},
 };
 
+// Overlays saved progress onto the current plan's shape, so modules or
+// options added to the plan since progress was saved still get a slot.
+const mergeSections = (
+  current: CoursesStateType["sections"],
+  saved: CoursesStateType["sections"] | undefined
+): CoursesStateType["sections"] => {
+  const merged: CoursesStateType["sections"] = {};
+  Object.entries(current).forEach(([sectionName, options]) => {
+    merged[sectionName] = options.map((modules, optIdx) =>
+      modules.map((module, modIdx) => ({
+        ...module,
+        isCompleted:
+          saved?.[sectionName]?.[optIdx]?.[modIdx]?.isCompleted ??
+          module.isCompleted,
+      }))
+    );
+  });
+  return merged;
+};
+
 const storageOptions: PersistOptions<CoursesStoreType> = {
   name: localStorageKey,
   storage: createJSONStorage<CoursesStoreType>(() => persistentStorage),
+  merge: (persistedState, currentState) => ({
+    ...currentState,
+    sections: mergeSections(
+      currentState.sections,
+      (persistedState as Partial<CoursesStateType> | undefined)?.sections
+    ),
+  }),
 };
 
 export const convertPlanToStatus = (plan: Plan) => {
@@ -120,6 +145,7 @@ export const createCoursesStore = (
         },
         setModuleStatus: (sectionName, optionIndex, moduleIndex, status) => {
           set((state) => {
+            if (!state.sections[sectionName]) return state;
             const newState = {
               ...state,
               sections: {
@@ -170,10 +196,9 @@ export const createCoursesStore = (
           );
         },
         getIsPlanCompleted: () => {
-          return Object.values(get().sections).every((section) =>
-            section.every((option) =>
-              option.every((module) => module.isCompleted)
-            )
+          // A section is done when any one of its options is fully completed
+          return Object.keys(get().sections).every((sectionName) =>
+            get().getIsSectionCompleted(sectionName)
           );
         },
       }),
